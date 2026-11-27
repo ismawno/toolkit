@@ -467,6 +467,7 @@ function(tkit_default_configure target)
       -Wno-unknown-warning-option
       -Wno-unknown-pragmas
       -Wno-assume
+      -Wno-c2y-extensions
       NO_EXCEPTIONS
       NO_RTTI)
   elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
