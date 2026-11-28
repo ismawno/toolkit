@@ -737,7 +737,7 @@ template <typename T, typename AllocState> class Array
 
     template <typename U>
         requires std::convertible_to<U, T>
-    constexpr usize FindIndex(U &&value)
+    constexpr usize FindIndex(U &&value) const
     {
         for (usize i = 0; i < GetSize(); ++i)
             if (At(i) == value)
@@ -748,7 +748,7 @@ template <typename T, typename AllocState> class Array
 
     template <typename U>
         requires std::convertible_to<U, T>
-    constexpr bool Contains(U &&value)
+    constexpr bool Contains(U &&value) const
     {
         return FindIndex(std::forward<U>(value)) != TKIT_USIZE_MAX;
     }
