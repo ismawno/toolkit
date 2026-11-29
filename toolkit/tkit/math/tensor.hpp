@@ -66,21 +66,44 @@ namespace TKit
 {
 template <usize N0, usize... N, typename F, typename... Args>
     requires(TKit::Integer<Args> && ... && true)
-auto IterateMultiIndex(F &&func, Args... indices)
+auto IterateMultiIndex(F func, Args... indices)
 {
-    TKIT_EACH_LIKE_DECLARE(F, Args..., usize);
-
     for (usize i = 0; i < N0; ++i)
         if constexpr (sizeof...(N) == 0)
         {
-            TKIT_EACH_LIKE_DECIDE(func(indices..., i));
+            constexpr bool hasRet = std::is_same_v<std::invoke_result_t<F, Args..., usize>, bool>;
+            if constexpr (hasRet)
+            {
+                if (!func(indices..., i))
+                    return false;
+            }
+            else
+                func(indices..., i);
         }
         else
         {
-            TKIT_EACH_LIKE_DECIDE(IterateMultiIndex<N...>(std::forward<F>(func), indices..., i));
+            constexpr bool hasRet = std::is_same_v<decltype(IterateMultiIndex<N...>(func, indices..., i)), bool>;
+            if constexpr (hasRet)
+            {
+                if (!IterateMultiIndex<N...>(func, indices..., i))
+                    return false;
+            }
+            else
+                IterateMultiIndex<N...>(func, indices..., i);
         }
 
-    TKIT_EACH_LIKE_END(true);
+    if constexpr (sizeof...(N) == 0)
+    {
+        constexpr bool hasRet = std::is_same_v<std::invoke_result_t<F, Args..., usize>, bool>;
+        if constexpr (hasRet)
+            return true;
+    }
+    else
+    {
+        constexpr bool hasRet = std::is_same_v<decltype(IterateMultiIndex<N...>(func, indices..., 0)), bool>;
+        if constexpr (hasRet)
+            return true;
+    }
 }
 } // namespace TKit
 
