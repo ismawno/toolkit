@@ -2,6 +2,23 @@
 
 #include "tkit/utils/alias.hpp"
 #include "tkit/preprocessor/system.hpp"
+#include "tkit/preprocessor/utils.hpp"
+
+#define TKIT_EACH_LIKE_DECLARE(...)                                                                                    \
+    constexpr bool __tkit_has_ret_val = std::is_same_v<std::invoke_result_t<__VA_ARGS__>, bool>
+
+#define TKIT_EACH_LIKE_DECIDE(expr)                                                                                    \
+    if constexpr (__tkit_has_ret_val)                                                                                  \
+    {                                                                                                                  \
+        if (!(expr))                                                                                                   \
+            return false;                                                                                              \
+    }                                                                                                                  \
+    else                                                                                                               \
+        expr
+
+#define TKIT_EACH_LIKE_END(ret)                                                                                        \
+    if constexpr (__tkit_has_ret_val)                                                                                  \
+        return ret;
 
 namespace TKit
 {

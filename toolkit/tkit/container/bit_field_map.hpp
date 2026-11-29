@@ -265,13 +265,7 @@ template <typename T, typename FieldDesc, typename AllocState> class BitFieldMap
     for (usize i = 0; i < GetSize(); ++i)                                                                              \
         if ((m_Map.m_Keys[i] & mask) == partialKey)                                                                    \
         {                                                                                                              \
-            if constexpr (hasRet)                                                                                      \
-            {                                                                                                          \
-                if (!func(__VA_ARGS__))                                                                                \
-                    return false;                                                                                      \
-            }                                                                                                          \
-            else                                                                                                       \
-                func(__VA_ARGS__);                                                                                     \
+            TKIT_EACH_LIKE_DECIDE(func(__VA_ARGS__));                                                                  \
         }
 
 #define QUERY_IMPL(type)                                                                                               \
@@ -281,17 +275,15 @@ template <typename T, typename FieldDesc, typename AllocState> class BitFieldMap
                 mask, BitCount + 2, partialKey, BitCount + 2);                                                         \
     if constexpr (std::is_invocable_v<F, type>)                                                                        \
     {                                                                                                                  \
-        constexpr bool hasRet = std::is_same_v<std::invoke_result_t<F, type>, bool>;                                   \
+        TKIT_EACH_LIKE_DECLARE(F, type);                                                                               \
         EMIT_LOOP(m_Map.m_Values[i]);                                                                                  \
-        if constexpr (hasRet)                                                                                          \
-            return true;                                                                                               \
+        TKIT_EACH_LIKE_END(true)                                                                                       \
     }                                                                                                                  \
     else                                                                                                               \
     {                                                                                                                  \
-        constexpr bool hasRet = std::is_same_v<std::invoke_result_t<F, Key, type>, bool>;                              \
+        TKIT_EACH_LIKE_DECLARE(F, Key, type);                                                                          \
         EMIT_LOOP(m_Map.m_Keys[i], m_Map.m_Values[i]);                                                                 \
-        if constexpr (hasRet)                                                                                          \
-            return true;                                                                                               \
+        TKIT_EACH_LIKE_END(true)                                                                                       \
     }
 
     template <typename F> constexpr auto Query(const Key partialKey, const Key mask, F func) const

@@ -175,37 +175,28 @@ template <typename T, typename AllocState> class Hive
         const usize idx = m_Indices[id];                                                                               \
         if (IsValidIndex(idx))                                                                                         \
         {                                                                                                              \
-            if constexpr (hasRet)                                                                                      \
-            {                                                                                                          \
-                if (!func(__VA_ARGS__))                                                                                \
-                    return false;                                                                                      \
-            }                                                                                                          \
-            else                                                                                                       \
-                func(__VA_ARGS__);                                                                                     \
+            TKIT_EACH_LIKE_DECIDE(func(__VA_ARGS__));                                                                  \
         }                                                                                                              \
     }
 
 #define ITERATE_BY_INSERTION_ORDER(type)                                                                               \
     if constexpr (std::is_invocable_v<F, usize, type>)                                                                 \
     {                                                                                                                  \
-        constexpr bool hasRet = std::is_same_v<std::invoke_result_t<F, usize, type>, bool>;                            \
+        TKIT_EACH_LIKE_DECLARE(F, usize, type);                                                                        \
         EMIT_LOOP(id, AtByIndex(idx));                                                                                 \
-        if constexpr (hasRet)                                                                                          \
-            return true;                                                                                               \
+        TKIT_EACH_LIKE_END(true)                                                                                       \
     }                                                                                                                  \
     else if constexpr (std::is_invocable_v<F, usize>)                                                                  \
     {                                                                                                                  \
-        constexpr bool hasRet = std::is_same_v<std::invoke_result_t<F, usize>, bool>;                                  \
+        TKIT_EACH_LIKE_DECLARE(F, usize);                                                                              \
         EMIT_LOOP(id);                                                                                                 \
-        if constexpr (hasRet)                                                                                          \
-            return true;                                                                                               \
+        TKIT_EACH_LIKE_END(true)                                                                                       \
     }                                                                                                                  \
     else                                                                                                               \
     {                                                                                                                  \
-        constexpr bool hasRet = std::is_same_v<std::invoke_result_t<F, type>, bool>;                                   \
+        TKIT_EACH_LIKE_DECLARE(F, type);                                                                               \
         EMIT_LOOP(AtByIndex(idx));                                                                                     \
-        if constexpr (hasRet)                                                                                          \
-            return true;                                                                                               \
+        TKIT_EACH_LIKE_END(true)                                                                                       \
     }
 
     template <typename F> auto IterateByInsertionOrder(F func)

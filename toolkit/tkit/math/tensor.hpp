@@ -3,6 +3,7 @@
 #include "tkit/utils/alias.hpp"
 #include "tkit/utils/debug.hpp"
 #include "tkit/container/fixed_array.hpp"
+#include "tkit/utils/utils.hpp"
 #include <math.h>
 
 TKIT_COMPILER_WARNING_IGNORE_PUSH()
@@ -65,22 +66,21 @@ namespace TKit
 {
 template <usize N0, usize... N, typename F, typename... Args>
     requires(TKit::Integer<Args> && ... && true)
-void IterateMultiIndex(F &&func, Args... indices)
+auto IterateMultiIndex(F &&func, Args... indices)
 {
+    TKIT_EACH_LIKE_DECLARE(F, Args..., usize);
+
     for (usize i = 0; i < N0; ++i)
         if constexpr (sizeof...(N) == 0)
         {
-            constexpr bool hasRet = std::is_same_v<std::invoke_result_t<F, Args..., usize>, bool>;
-            if constexpr (hasRet)
-            {
-                if (!std::forward<F>(func)(indices..., i))
-                    return;
-            }
-            else
-                std::forward<F>(func)(indices..., i);
+            TKIT_EACH_LIKE_DECIDE(func(indices..., i));
         }
         else
-            IterateMultiIndex<N...>(std::forward<F>(func), indices..., i);
+        {
+            TKIT_EACH_LIKE_DECIDE(IterateMultiIndex<N...>(std::forward<F>(func), indices..., i));
+        }
+
+    TKIT_EACH_LIKE_END(true);
 }
 } // namespace TKit
 
@@ -255,9 +255,9 @@ struct Tensor
 
     template <typename F, typename... Args>
         requires(Integer<Args> && ... && true)
-    static void IterateMultiIndex(F func, Args... indices)
+    static auto IterateMultiIndex(F func, Args... indices)
     {
-        TKit::IterateMultiIndex<N0, N...>(func, indices...);
+        return TKit::IterateMultiIndex<N0, N...>(func, indices...);
     }
 
     constexpr const T &Flat(const usize index) const
