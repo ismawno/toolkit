@@ -18,7 +18,9 @@
 
 #define TKIT_EACH_LIKE_END(ret)                                                                                        \
     if constexpr (__tkit_has_ret_val)                                                                                  \
-        return ret;
+        return ret;                                                                                                    \
+    else                                                                                                               \
+        return;
 
 namespace TKit
 {
