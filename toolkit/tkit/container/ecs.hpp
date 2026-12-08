@@ -962,7 +962,7 @@ class Registry
 
     template <typename... Cs>
         requires(!HasDuplicateTypes<Cs...>() && sizeof...(Cs) != 0)
-    const ComponentQuery<Cs...> &Query()
+    const ComponentQuery<Cs...> &Query() const
     {
         const usz id = Archetype::CreateIdFromComponents<Cs...>();
         const auto it = m_Queries.Find(id);
@@ -995,13 +995,13 @@ class Registry
     }
     template <typename... Cs, typename F>
         requires(!HasDuplicateTypes<Cs...>() && sizeof...(Cs) != 0)
-    void Each(F func)
+    void Each(F func) const
     {
         Query<Cs...>().Each(func);
     }
     template <typename... Cs, std::derived_from<ITaskManager> TManager, typename It, typename F>
         requires(!HasDuplicateTypes<Cs...>() && sizeof...(Cs) != 0)
-    void AsyncEach(TManager &manager, const It dest, const usize partitions, F func)
+    void AsyncEach(TManager &manager, const It dest, const usize partitions, F func) const
     {
         Query<Cs...>().AsyncEach(manager, dest, partitions, func);
     }
@@ -1049,7 +1049,8 @@ class Registry
         void *Query;
         void (*Destroy)(const void *);
     };
-    EcsHashMap<usz, CachedQuery> m_Queries{};
+    // questionable. made so that Query can be const
+    mutable EcsHashMap<usz, CachedQuery> m_Queries{};
 };
 
 } // namespace TKit
