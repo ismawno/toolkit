@@ -1027,6 +1027,10 @@ class Registry
     {
         return m_Entities.GetValidIds();
     }
+    bool HasEntity(const Entity e) const
+    {
+        return m_Entities.Contains(e);
+    }
     void EstablishEntityIndicesAndIds(const Span<const usize> indices, const Span<const Entity> ids)
     {
         TKIT_ASSERT(m_Entities.IsEmpty(),
