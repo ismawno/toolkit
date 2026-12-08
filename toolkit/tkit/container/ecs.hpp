@@ -993,6 +993,18 @@ class Registry
         q->m_CheckedArchetypes = m_Archetypes.GetSize();
         return *q;
     }
+    template <typename... Cs, typename F>
+        requires(!HasDuplicateTypes<Cs...>() && sizeof...(Cs) != 0)
+    void Each(F func)
+    {
+        Query<Cs...>().Each(func);
+    }
+    template <typename... Cs, std::derived_from<ITaskManager> TManager, typename It, typename F>
+        requires(!HasDuplicateTypes<Cs...>() && sizeof...(Cs) != 0)
+    void AsyncEach(TManager &manager, const It dest, const usize partitions, F func)
+    {
+        Query<Cs...>().AsyncEach(manager, dest, partitions, func);
+    }
 
     template <typename F> auto IterateEntitiesByInsertionOrder(F func) const
     {

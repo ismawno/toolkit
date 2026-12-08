@@ -235,7 +235,7 @@ TEST_CASE("ECS: Query Each", "[ECS]")
         {
             u32 count = 0;
             u32 sum = 0;
-            r.Query<Test_ComponentA, Test_ComponentB>().Each([&](Test_ComponentA &a, Test_ComponentB &b) {
+            r.Each<Test_ComponentA, Test_ComponentB>([&](Test_ComponentA &a, Test_ComponentB &b) {
                 ++count;
                 sum += a.Data + b.Data0;
             });
@@ -246,13 +246,13 @@ TEST_CASE("ECS: Query Each", "[ECS]")
         SECTION("Single component query matches all entities with that component")
         {
             u32 count = 0;
-            r.Query<Test_ComponentA>().Each([&](Test_ComponentA &) { ++count; });
+            r.Each<Test_ComponentA>([&](Test_ComponentA &) { ++count; });
             REQUIRE(count == 3);
         }
 
         SECTION("Each can mutate components")
         {
-            r.Query<Test_ComponentA>().Each([](Test_ComponentA &a) { a.Data *= 10; });
+            r.Each<Test_ComponentA>([](Test_ComponentA &a) { a.Data *= 10; });
             REQUIRE(r.GetComponent<Test_ComponentA>(e0)->Data == 10);
             REQUIRE(r.GetComponent<Test_ComponentA>(e1)->Data == 20);
             REQUIRE(r.GetComponent<Test_ComponentA>(e2)->Data == 30);
