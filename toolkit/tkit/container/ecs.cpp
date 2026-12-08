@@ -242,8 +242,10 @@ Registry::~Registry()
     cleanup();
 }
 
-void Registry::DestroyEntity(const Entity e)
+bool Registry::DestroyEntity(const Entity e)
 {
+    if (!m_Entities.Contains(e))
+        return false;
     const EntityRecord &record = m_Entities[e];
     if (record.Archetype)
     {
@@ -252,6 +254,7 @@ void Registry::DestroyEntity(const Entity e)
             m_Entities[shuffled].Row = record.Row;
     }
     m_Entities.Remove(e);
+    return true;
 }
 void Registry::Clear()
 {
