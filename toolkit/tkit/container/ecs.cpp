@@ -269,6 +269,7 @@ void Registry::cleanup()
         const CachedQuery &q = pair.Value;
         q.Destroy(q.Query);
     }
+    m_ArchetypeById.Clear();
 }
 
 Archetype *Registry::createArchetype(const usz archId)

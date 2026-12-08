@@ -416,6 +416,12 @@ class Archetype
 
     bool HasComponents(const Span<const ComponentId> ids) const;
 
+    void ClearEdges()
+    {
+        m_AddEdges.Clear();
+        m_RemoveEdges.Clear();
+    }
+
     static usz CreateIdFromComponents(const Span<const ComponentId> ids)
     {
         return HashRange(ids.begin(), ids.end());
@@ -723,7 +729,11 @@ class Registry
     Registry(const Registry &other) : m_Entities(other.m_Entities), m_Components(other.m_Components)
     {
         for (const Archetype *arch : other.m_Archetypes)
-            *createArchetype(arch->GetId()) = *arch;
+        {
+            Archetype *dst = createArchetype(arch->GetId());
+            *dst = *arch;
+            dst->ClearEdges();
+        }
         for (EntityRecord &r : m_Entities)
             if (r.Archetype)
                 r.Archetype = m_ArchetypeById[r.Archetype->GetId()];
@@ -737,14 +747,17 @@ class Registry
             return *this;
 
         cleanup();
-
         m_Entities = other.m_Entities;
         m_Components = other.m_Components;
         m_Archetypes.Clear();
         m_Queries.Clear();
 
         for (const Archetype *arch : other.m_Archetypes)
-            *createArchetype(arch->GetId()) = *arch;
+        {
+            Archetype *dst = createArchetype(arch->GetId());
+            *dst = *arch;
+            dst->ClearEdges();
+        }
         for (EntityRecord &r : m_Entities)
             if (r.Archetype)
                 r.Archetype = m_ArchetypeById[r.Archetype->GetId()];
