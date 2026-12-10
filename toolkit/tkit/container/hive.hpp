@@ -13,13 +13,12 @@ template <typename T, typename AllocState> class Hive
 {
   public:
     using ValueType = T;
-    using Id = usize;
-    using IdAllocState = AllocState::template Rebind<Id>;
+    using IntegerAllocState = AllocState::template Rebind<usize>;
 
     constexpr Hive() = default;
 
     template <std::input_iterator It>
-    constexpr Hive(const It idxBegin, const Id idxEnd, const It idBegin, const It idEnd)
+    constexpr Hive(const It idxBegin, const It idxEnd, const It idBegin, const It idEnd)
         : m_Indices(idxBegin, idxEnd), m_Ids(idBegin, idEnd)
     {
         TKIT_ASSERT(m_Indices.GetSize() == m_Ids.GetSize(),
@@ -211,11 +210,11 @@ template <typename T, typename AllocState> class Hive
 #undef ITERATE_BY_INSERTION_ORDER
 #undef EMIT_LOOP
 
-    constexpr const Array<usize, IdAllocState> &GetIndices() const
+    constexpr const Array<usize, IntegerAllocState> &GetIndices() const
     {
         return m_Indices;
     }
-    constexpr const Array<usize, IdAllocState> &GetIds() const
+    constexpr const Array<usize, IntegerAllocState> &GetIds() const
     {
         return m_Ids;
     }
@@ -346,8 +345,8 @@ template <typename T, typename AllocState> class Hive
 
   private:
     Array<T, AllocState> m_Dense{};
-    Array<usize, IdAllocState> m_Indices{};
-    Array<usize, IdAllocState> m_Ids{};
+    Array<usize, IntegerAllocState> m_Indices{};
+    Array<usize, IntegerAllocState> m_Ids{};
 
     template <typename U, typename OtherAlloc> friend class Hive;
 };
