@@ -39,6 +39,9 @@ template <typename C, typename... Capacity> C Reserved(const Capacity... capacit
 }
 } // namespace
 
+using U32Id = HiveId<u32>;
+using StringId = HiveId<std::string>;
+
 template <typename T> using StaticAlloc4 = StaticAllocation<T, 4>;
 template <typename T> using StaticAlloc8 = StaticAllocation<T, 8>;
 
@@ -48,13 +51,13 @@ template <typename T> using StaticAlloc8 = StaticAllocation<T, 8>;
 
 template <template <typename> typename A, typename... Args> void TestHiveBasic([[maybe_unused]] const Args... args)
 {
-    auto hive = Reserved<Hive<u32, A<u32>>>(args...);
+    auto hive = Reserved<Hive<u32, U32Id, A<u32>>>(args...);
     REQUIRE(hive.GetSize() == 0);
     REQUIRE(hive.IsEmpty());
     REQUIRE_FALSE(hive.IsFull());
 
-    const usize id0 = hive.Insert(10u);
-    const usize id1 = hive.Insert(20u);
+    const U32Id id0 = hive.Insert(10u);
+    const U32Id id1 = hive.Insert(20u);
     REQUIRE(hive.GetSize() == 2);
     REQUIRE_FALSE(hive.IsEmpty());
     REQUIRE(hive.Contains(id0));
@@ -64,11 +67,11 @@ template <template <typename> typename A, typename... Args> void TestHiveBasic([
 template <template <typename> typename A, typename... Args>
 void TestHiveInsertLookup([[maybe_unused]] const Args... args)
 {
-    auto hive = Reserved<Hive<u32, A<u32>>>(args...);
+    auto hive = Reserved<Hive<u32, U32Id, A<u32>>>(args...);
 
-    const usize id0 = hive.Insert(100u);
-    const usize id1 = hive.Insert(200u);
-    const usize id2 = hive.Insert(300u);
+    const U32Id id0 = hive.Insert(100u);
+    const U32Id id1 = hive.Insert(200u);
+    const U32Id id2 = hive.Insert(300u);
 
     REQUIRE(hive[id0] == 100u);
     REQUIRE(hive[id1] == 200u);
@@ -83,11 +86,11 @@ void TestHiveInsertLookup([[maybe_unused]] const Args... args)
 template <template <typename> typename A, typename... Args>
 void TestHiveRemoveCompact([[maybe_unused]] const Args... args)
 {
-    auto hive = Reserved<Hive<u32, A<u32>>>(args...);
+    auto hive = Reserved<Hive<u32, U32Id, A<u32>>>(args...);
 
-    const usize id0 = hive.Insert(1u);
-    const usize id1 = hive.Insert(2u);
-    const usize id2 = hive.Insert(3u);
+    const U32Id id0 = hive.Insert(1u);
+    const U32Id id1 = hive.Insert(2u);
+    const U32Id id2 = hive.Insert(3u);
 
     hive.Remove(id1);
 
@@ -107,10 +110,10 @@ void TestHiveRemoveCompact([[maybe_unused]] const Args... args)
 
 template <template <typename> typename A, typename... Args> void TestHiveRemoveLast([[maybe_unused]] const Args... args)
 {
-    auto hive = Reserved<Hive<u32, A<u32>>>(args...);
+    auto hive = Reserved<Hive<u32, U32Id, A<u32>>>(args...);
 
-    const usize id0 = hive.Insert(42u);
-    const usize id1 = hive.Insert(43u);
+    const U32Id id0 = hive.Insert(42u);
+    const U32Id id1 = hive.Insert(43u);
 
     hive.Remove(id1);
 
@@ -123,11 +126,11 @@ template <template <typename> typename A, typename... Args> void TestHiveRemoveL
 template <template <typename> typename A, typename... Args>
 void TestHiveRemoveFirst([[maybe_unused]] const Args... args)
 {
-    auto hive = Reserved<Hive<u32, A<u32>>>(args...);
+    auto hive = Reserved<Hive<u32, U32Id, A<u32>>>(args...);
 
-    const usize id0 = hive.Insert(10u);
-    const usize id1 = hive.Insert(20u);
-    const usize id2 = hive.Insert(30u);
+    const U32Id id0 = hive.Insert(10u);
+    const U32Id id1 = hive.Insert(20u);
+    const U32Id id2 = hive.Insert(30u);
 
     hive.Remove(id0);
 
@@ -141,16 +144,16 @@ void TestHiveRemoveFirst([[maybe_unused]] const Args... args)
 
 template <template <typename> typename A, typename... Args> void TestHiveIdReuse([[maybe_unused]] const Args... args)
 {
-    auto hive = Reserved<Hive<u32, A<u32>>>(args...);
+    auto hive = Reserved<Hive<u32, U32Id, A<u32>>>(args...);
 
-    const usize id0 = hive.Insert(1u);
-    const usize id1 = hive.Insert(2u);
-    const usize id2 = hive.Insert(3u);
+    const U32Id id0 = hive.Insert(1u);
+    const U32Id id1 = hive.Insert(2u);
+    const U32Id id2 = hive.Insert(3u);
 
     hive.Remove(id1);
     REQUIRE_FALSE(hive.Contains(id1));
 
-    const usize id3 = hive.Insert(99u);
+    const U32Id id3 = hive.Insert(99u);
     REQUIRE(id3 == id1);
     REQUIRE(hive.Contains(id3));
     REQUIRE(hive[id3] == 99u);
@@ -163,19 +166,19 @@ template <template <typename> typename A, typename... Args> void TestHiveIdReuse
 template <template <typename> typename A, typename... Args>
 void TestHiveMultipleRemoves([[maybe_unused]] const Args... args)
 {
-    auto hive = Reserved<Hive<u32, A<u32>>>(args...);
+    auto hive = Reserved<Hive<u32, U32Id, A<u32>>>(args...);
 
-    const usize id0 = hive.Insert(10u);
-    const usize id1 = hive.Insert(20u);
-    const usize id2 = hive.Insert(30u);
-    const usize id3 = hive.Insert(40u);
+    const U32Id id0 = hive.Insert(10u);
+    const U32Id id1 = hive.Insert(20u);
+    const U32Id id2 = hive.Insert(30u);
+    const U32Id id3 = hive.Insert(40u);
 
     hive.Remove(id1);
     hive.Remove(id2);
     REQUIRE(hive.GetSize() == 2);
 
-    const usize nid0 = hive.Insert(55u);
-    const usize nid1 = hive.Insert(66u);
+    const U32Id nid0 = hive.Insert(55u);
+    const U32Id nid1 = hive.Insert(66u);
 
     REQUIRE((nid0 == id1 || nid0 == id2));
     REQUIRE((nid1 == id1 || nid1 == id2));
@@ -191,11 +194,11 @@ void TestHiveMultipleRemoves([[maybe_unused]] const Args... args)
 template <template <typename> typename A, typename... Args>
 void TestHiveDenseIteration([[maybe_unused]] const Args... args)
 {
-    auto hive = Reserved<Hive<u32, A<u32>>>(args...);
+    auto hive = Reserved<Hive<u32, U32Id, A<u32>>>(args...);
 
     hive.Insert(1u);
     hive.Insert(2u);
-    const usize mid = hive.Insert(3u);
+    const U32Id mid = hive.Insert(3u);
     hive.Insert(4u);
     hive.Insert(5u);
 
@@ -214,7 +217,7 @@ void TestHiveDenseIteration([[maybe_unused]] const Args... args)
 
 template <template <typename> typename A, typename... Args> void TestHiveReserve([[maybe_unused]] const Args... args)
 {
-    auto hive = Reserved<Hive<u32, A<u32>>>(args...);
+    auto hive = Reserved<Hive<u32, U32Id, A<u32>>>(args...);
     hive.Reserve(8);
     REQUIRE(hive.GetSize() == 0);
     REQUIRE(hive.IsEmpty());
@@ -223,11 +226,11 @@ template <template <typename> typename A, typename... Args> void TestHiveReserve
 
 template <template <typename> typename A, typename... Args> void TestHiveCopyMove([[maybe_unused]] const Args... args)
 {
-    auto hive = Reserved<Hive<u32, A<u32>>>(args...);
-    const usize id0 = hive.Insert(7u);
-    const usize id1 = hive.Insert(8u);
+    auto hive = Reserved<Hive<u32, U32Id, A<u32>>>(args...);
+    const U32Id id0 = hive.Insert(7u);
+    const U32Id id1 = hive.Insert(8u);
 
-    Hive<u32, A<u32>> copy = hive;
+    Hive<u32, U32Id, A<u32>> copy = hive;
     REQUIRE(copy.GetSize() == 2);
     REQUIRE(copy[id0] == 7u);
     REQUIRE(copy[id1] == 8u);
@@ -235,7 +238,7 @@ template <template <typename> typename A, typename... Args> void TestHiveCopyMov
     copy[id0] = 77u;
     REQUIRE(hive[id0] == 7u);
 
-    Hive<u32, A<u32>> moved = std::move(copy);
+    Hive<u32, U32Id, A<u32>> moved = std::move(copy);
     REQUIRE(moved.GetSize() == 2);
     REQUIRE(moved[id0] == 77u);
     REQUIRE(moved[id1] == 8u);
@@ -243,11 +246,11 @@ template <template <typename> typename A, typename... Args> void TestHiveCopyMov
 
 template <template <typename> typename A, typename... Args> void TestHiveStringOps([[maybe_unused]] const Args... args)
 {
-    auto hive = Reserved<Hive<std::string, A<std::string>>>(args...);
+    auto hive = Reserved<Hive<std::string, StringId, A<std::string>>>(args...);
 
-    const usize id0 = hive.Insert("alpha");
-    const usize id1 = hive.Insert("beta");
-    const usize id2 = hive.Insert("gamma");
+    const StringId id0 = hive.Insert("alpha");
+    const StringId id1 = hive.Insert("beta");
+    const StringId id2 = hive.Insert("gamma");
 
     REQUIRE(hive[id0] == "alpha");
     REQUIRE(hive[id1] == "beta");
@@ -260,7 +263,7 @@ template <template <typename> typename A, typename... Args> void TestHiveStringO
     REQUIRE(hive[id0] == "alpha");
     REQUIRE(hive[id2] == "gamma");
 
-    const usize id3 = hive.Insert("delta");
+    const StringId id3 = hive.Insert("delta");
     REQUIRE(id3 == id1);
     REQUIRE(hive[id3] == "delta");
     REQUIRE(hive.GetSize() == 3);
@@ -272,6 +275,40 @@ template <template <typename> typename A, typename... Args> void TestHiveStringO
     REQUIRE(concat.find("alpha") != std::string::npos);
     REQUIRE(concat.find("gamma") != std::string::npos);
     REQUIRE(concat.find("delta") != std::string::npos);
+}
+
+template <template <typename> typename A, typename... Args> void TestHiveTypedIds([[maybe_unused]] const Args... args)
+{
+    auto hive = Reserved<Hive<u32, U32Id, A<u32>>>(args...);
+
+    REQUIRE(hive.GetNextId() == U32Id{0});
+    const U32Id id0 = hive.Insert(1u);
+    const U32Id id1 = hive.Insert(2u);
+    const U32Id id2 = hive.Insert(3u);
+    hive.Remove(id1);
+    REQUIRE(hive.GetNextId() == id1);
+
+    const Span<const U32Id> valid = hive.GetValidIds();
+    REQUIRE(valid.GetSize() == 2);
+    REQUIRE((valid[0] == id0 || valid[0] == id2));
+    REQUIRE((valid[1] == id0 || valid[1] == id2));
+
+    u32 visited = 0;
+    hive.IterateByInsertionOrder([&](const U32Id id, const u32 value) {
+        REQUIRE(hive[id] == value);
+        ++visited;
+    });
+    REQUIRE(visited == 2);
+
+    // a hive rebuilt from another one's layout hands out the same ids
+    const Hive<u32, U32Id, A<u32>> layout{Span<const usize>{hive.GetIndices().GetData(), hive.GetIndices().GetSize()},
+                                          Span<const U32Id>{hive.GetIds().GetData(), hive.GetIds().GetSize()}};
+    REQUIRE(layout.IsEmpty());
+    REQUIRE(layout.GetIds().GetSize() == hive.GetIds().GetSize());
+
+    REQUIRE(hive.GetIndex(id0) < hive.GetSize());
+    REQUIRE(hive.GetId(hive.GetIndex(id2)) == id2);
+    REQUIRE(U32Id{} == NullHandle<>);
 }
 
 // ---------------------------------------------------------------------------
@@ -386,4 +423,14 @@ TEST_CASE("Hive<std::string>: Insert, Remove and id reuse", "[Hive][string]")
     TestHiveStringOps<StackAllocation>(usize(8));
     TestHiveStringOps<StaticAlloc8>();
     TestHiveStringOps<TierAllocation>(usize(8));
+}
+
+TEST_CASE("Hive: ids are typed handles", "[Hive]")
+{
+    const PushedAllocators pushed{};
+    TestHiveTypedIds<ArenaAllocation>(usize(8));
+    TestHiveTypedIds<DynamicAllocation>(usize(8));
+    TestHiveTypedIds<StackAllocation>(usize(8));
+    TestHiveTypedIds<StaticAlloc8>();
+    TestHiveTypedIds<TierAllocation>(usize(8));
 }

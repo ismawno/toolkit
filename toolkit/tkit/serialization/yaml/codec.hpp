@@ -2,6 +2,7 @@
 
 #include "tkit/reflection/reflect.hpp"
 #include "tkit/serialization/yaml/tree.hpp"
+#include "tkit/utils/handle.hpp"
 
 namespace TKit
 {
@@ -190,6 +191,19 @@ template <usize N> struct YamlCodec<char[N]>
 template <> struct YamlCodec<std::string_view>
 {
     static void Encode(YamlNode &node, const std::string_view &instance);
+};
+
+// handles are stored as their plain integer value
+template <typename Tag, Integer Type> struct YamlCodec<Handle<Tag, Type>>
+{
+    static void Encode(YamlNode &node, const Handle<Tag, Type> &instance)
+    {
+        YamlCodec<Type>::Encode(node, instance.Value);
+    }
+    TKIT_NO_DISCARD static YamlReadResult Decode(const ConstYamlNode &node, Handle<Tag, Type> &instance)
+    {
+        return YamlCodec<Type>::Decode(node, instance.Value);
+    }
 };
 
 } // namespace TKit

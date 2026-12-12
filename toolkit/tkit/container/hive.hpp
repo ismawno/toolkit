@@ -15,12 +15,14 @@ template <typename T, typename Id, typename AllocState> class Hive
 {
   public:
     using ValueType = T;
+    using IdType = Id;
     using IntegerAllocState = AllocState::template Rebind<usize>;
+    using IdAllocState = AllocState::template Rebind<Id>;
 
     constexpr Hive() = default;
 
-    template <std::input_iterator It>
-    constexpr Hive(const It idxBegin, const It idxEnd, const It idBegin, const It idEnd)
+    template <std::input_iterator IdxIt, std::input_iterator IdIt>
+    constexpr Hive(const IdxIt idxBegin, const IdxIt idxEnd, const IdIt idBegin, const IdIt idEnd)
         : m_Indices(idxBegin, idxEnd), m_Ids(idBegin, idEnd)
     {
         TKIT_ASSERT(m_Indices.GetSize() == m_Ids.GetSize(),
@@ -29,7 +31,7 @@ template <typename T, typename Id, typename AllocState> class Hive
 #ifdef TKIT_ENABLE_ENSURE
         for (usize id = 0; id < m_Indices.GetSize(); ++id)
         {
-            TKIT_ENSURE(m_Ids[m_Indices[id]] == id,
+            TKIT_ENSURE(m_Ids[m_Indices[id]] == Id{id},
                         "[TOOLKIT][HIVE] To specify indices and ids, they must satisfy ids[indices[id]] == id, however "
                         "found ids[indices[id = {}] = {}] = {} != id = {}",
                         id, m_Indices[id], m_Ids[m_Indices[id]], id);
@@ -37,7 +39,7 @@ template <typename T, typename Id, typename AllocState> class Hive
 #endif
     }
 
-    constexpr Hive(const Span<const usize> indices, const Span<const usize> ids) : m_Indices(indices), m_Ids(ids)
+    constexpr Hive(const Span<const usize> indices, const Span<const Id> ids) : m_Indices(indices), m_Ids(ids)
     {
         TKIT_ASSERT(indices.GetSize() == ids.GetSize(),
                     "[TOOLKIT][HIVE] Indices and ids sizes must be equal, but are {} and {}", m_Indices.GetSize(),
@@ -45,7 +47,7 @@ template <typename T, typename Id, typename AllocState> class Hive
 #ifdef TKIT_ENABLE_ENSURE
         for (usize id = 0; id < m_Indices.GetSize(); ++id)
         {
-            TKIT_ENSURE(m_Ids[m_Indices[id]] == id,
+            TKIT_ENSURE(m_Ids[m_Indices[id]] == Id{id},
                         "[TOOLKIT][HIVE] To specify indices and ids, they must satisfy ids[indices[id]] == id, however "
                         "found ids[indices[id = {}] = {}] = {} != id = {}",
                         id, m_Indices[id], m_Ids[m_Indices[id]], id);
@@ -60,18 +62,18 @@ template <typename T, typename Id, typename AllocState> class Hive
     constexpr Hive &operator=(Hive &&) = default;
 
     template <typename OtherAlloc>
-    constexpr Hive(const Hive<T, OtherAlloc> &other)
+    constexpr Hive(const Hive<T, Id, OtherAlloc> &other)
         : m_Dense(other.m_Dense), m_Indices(other.m_Indices), m_Ids(other.m_Ids)
     {
     }
 
     template <typename OtherAlloc>
-    constexpr Hive(Hive<T, OtherAlloc> &&other)
+    constexpr Hive(Hive<T, Id, OtherAlloc> &&other)
         : m_Dense(std::move(other.m_Dense)), m_Indices(std::move(other.m_Indices)), m_Ids(std::move(other.m_Ids))
     {
     }
 
-    template <typename OtherAlloc> constexpr Hive &operator=(const Hive<T, OtherAlloc> &other)
+    template <typename OtherAlloc> constexpr Hive &operator=(const Hive<T, Id, OtherAlloc> &other)
     {
         m_Dense = other.m_Dense;
         m_Indices = other.m_Indices;
@@ -79,7 +81,7 @@ template <typename T, typename Id, typename AllocState> class Hive
         return *this;
     }
 
-    template <typename OtherAlloc> constexpr Hive &operator=(Hive<T, OtherAlloc> &&other)
+    template <typename OtherAlloc> constexpr Hive &operator=(Hive<T, Id, OtherAlloc> &&other)
     {
         m_Dense = std::move(other.m_Dense);
         m_Indices = std::move(other.m_Indices);
@@ -88,30 +90,30 @@ template <typename T, typename Id, typename AllocState> class Hive
     }
 
 #define CHECK_ID_EXISTS(id)                                                                                            \
-    TKIT_ASSERT((id) < m_Indices.GetSize(),                                                                            \
+    TKIT_ASSERT((id).Value < m_Indices.GetSize(),                                                                      \
                 "[TOOLKIT][HIVE] The id {} does not exist in the hive, as it exceeds the indices size ({})", id,       \
                 m_Indices.GetSize());                                                                                  \
     TKIT_ASSERT(                                                                                                       \
-        m_Indices[id] < m_Dense.GetSize(),                                                                             \
+        m_Indices[(id).Value] < m_Dense.GetSize(),                                                                     \
         "[TOOLKIT][HIVE] The id {} does not exist in the hive, as indices[id = {}] = {} exceeds data size ({})", id,   \
-        id, m_Indices[id], m_Dense.GetSize())
+        id, m_Indices[(id).Value], m_Dense.GetSize())
 
-    constexpr const T &At(const usize id) const
+    constexpr const T &At(const Id id) const
     {
         CHECK_ID_EXISTS(id);
-        return m_Dense[m_Indices[id]];
+        return m_Dense[m_Indices[id.Value]];
     }
-    constexpr T &At(const usize id)
+    constexpr T &At(const Id id)
     {
         CHECK_ID_EXISTS(id);
-        return m_Dense[m_Indices[id]];
+        return m_Dense[m_Indices[id.Value]];
     }
 
-    constexpr const T &operator[](const usize id) const
+    constexpr const T &operator[](const Id id) const
     {
         return At(id);
     }
-    constexpr T &operator[](const usize id)
+    constexpr T &operator[](const Id id)
     {
         return At(id);
     }
@@ -125,11 +127,11 @@ template <typename T, typename Id, typename AllocState> class Hive
         return m_Dense[idx];
     }
 
-    constexpr const T *Get(const usize id) const
+    constexpr const T *Get(const Id id) const
     {
         return Contains(id) ? &At(id) : nullptr;
     }
-    constexpr T *Get(const usize id)
+    constexpr T *Get(const Id id)
     {
         return Contains(id) ? &At(id) : nullptr;
     }
@@ -150,9 +152,9 @@ template <typename T, typename Id, typename AllocState> class Hive
         m_Ids.Reserve(capacity);
     }
 
-    constexpr bool Contains(const usize id) const
+    constexpr bool Contains(const Id id) const
     {
-        return id < m_Indices.GetSize() && m_Indices[id] < m_Dense.GetSize();
+        return id.Value < m_Indices.GetSize() && m_Indices[id.Value] < m_Dense.GetSize();
     }
     constexpr bool IsValidIndex(const usize idx) const
     {
@@ -171,9 +173,10 @@ template <typename T, typename Id, typename AllocState> class Hive
     }
 
 #define EMIT_LOOP(...)                                                                                                 \
-    for (usize id = 0; id < m_Indices.GetSize(); ++id)                                                                 \
+    for (usize i = 0; i < m_Indices.GetSize(); ++i)                                                                    \
     {                                                                                                                  \
-        const usize idx = m_Indices[id];                                                                               \
+        const Id id{i};                                                                                                \
+        const usize idx = m_Indices[i];                                                                                \
         if (IsValidIndex(idx))                                                                                         \
         {                                                                                                              \
             TKIT_EACH_LIKE_DECIDE(func(__VA_ARGS__));                                                                  \
@@ -181,15 +184,15 @@ template <typename T, typename Id, typename AllocState> class Hive
     }
 
 #define ITERATE_BY_INSERTION_ORDER(type)                                                                               \
-    if constexpr (std::is_invocable_v<F, usize, type>)                                                                 \
+    if constexpr (std::is_invocable_v<F, Id, type>)                                                                    \
     {                                                                                                                  \
-        TKIT_EACH_LIKE_DECLARE(F, usize, type);                                                                        \
+        TKIT_EACH_LIKE_DECLARE(F, Id, type);                                                                           \
         EMIT_LOOP(id, AtByIndex(idx));                                                                                 \
         TKIT_EACH_LIKE_END(true)                                                                                       \
     }                                                                                                                  \
-    else if constexpr (std::is_invocable_v<F, usize>)                                                                  \
+    else if constexpr (std::is_invocable_v<F, Id>)                                                                     \
     {                                                                                                                  \
-        TKIT_EACH_LIKE_DECLARE(F, usize);                                                                              \
+        TKIT_EACH_LIKE_DECLARE(F, Id);                                                                                 \
         EMIT_LOOP(id);                                                                                                 \
         TKIT_EACH_LIKE_END(true)                                                                                       \
     }                                                                                                                  \
@@ -216,20 +219,20 @@ template <typename T, typename Id, typename AllocState> class Hive
     {
         return m_Indices;
     }
-    constexpr const Array<usize, IntegerAllocState> &GetIds() const
+    constexpr const Array<Id, IdAllocState> &GetIds() const
     {
         return m_Ids;
     }
-    constexpr Span<const usize> GetValidIds() const
+    constexpr Span<const Id> GetValidIds() const
     {
-        return Span<const usize>{m_Ids.GetData(), m_Dense.GetSize()};
+        return Span<const Id>{m_Ids.GetData(), m_Dense.GetSize()};
     }
 
-    constexpr usize GetIndex(const usize id) const
+    constexpr usize GetIndex(const Id id) const
     {
-        return m_Indices[id];
+        return m_Indices[id.Value];
     }
-    constexpr usize GetId(const usize index) const
+    constexpr Id GetId(const usize index) const
     {
         return m_Ids[index];
     }
@@ -283,7 +286,7 @@ template <typename T, typename Id, typename AllocState> class Hive
         return m_Dense.IsFull();
     }
 
-    constexpr usize GetNextId() const
+    constexpr Id GetNextId() const
     {
         const usize size = m_Dense.GetSize();
         const usize idxs = m_Indices.GetSize();
@@ -293,12 +296,12 @@ template <typename T, typename Id, typename AllocState> class Hive
             "[TOOLKIT][HIVE] Data constainer size ({}) must be smaller or equal to index/id container size ({})", size,
             idxs);
 
-        return size == idxs ? size : m_Ids[size];
+        return size == idxs ? Id{size} : m_Ids[size];
     }
 
     template <typename... Args>
         requires std::constructible_from<T, Args...>
-    constexpr usize Insert(Args &&...args)
+    constexpr Id Insert(Args &&...args)
     {
         const usize size = m_Dense.GetSize();
         const usize idxs = m_Indices.GetSize();
@@ -312,29 +315,29 @@ template <typename T, typename Id, typename AllocState> class Hive
         if (size == idxs)
         {
             m_Indices.Append(size);
-            m_Ids.Append(size);
-            return size;
+            m_Ids.Append(Id{size});
+            return Id{size};
         }
         return m_Ids[size];
     }
 
-    constexpr void Remove(const usize id)
+    constexpr void Remove(const Id id)
     {
         CHECK_ID_EXISTS(id);
-        const usize idx = m_Indices[id];
+        const usize idx = m_Indices[id.Value];
         const usize last = m_Dense.GetSize() - 1;
         if (idx == last)
         {
             m_Dense.Pop();
             return;
         }
-        const usize lid = m_Ids[last];
+        const Id lid = m_Ids[last];
         m_Dense.RemoveUnordered(m_Dense.begin() + idx);
-        m_Indices[id] = last;
-        m_Indices[lid] = idx;
+        m_Indices[id.Value] = last;
+        m_Indices[lid.Value] = idx;
         std::swap(m_Ids[idx], m_Ids[last]);
     }
-    constexpr bool TryRemove(const usize id)
+    constexpr bool TryRemove(const Id id)
     {
         if (Contains(id))
         {
@@ -348,9 +351,9 @@ template <typename T, typename Id, typename AllocState> class Hive
   private:
     Array<T, AllocState> m_Dense{};
     Array<usize, IntegerAllocState> m_Indices{};
-    Array<usize, IntegerAllocState> m_Ids{};
+    Array<Id, IdAllocState> m_Ids{};
 
-    template <typename U, typename OtherAlloc> friend class Hive;
+    template <typename U, typename OtherId, typename OtherAlloc> friend class Hive;
 };
 template <typename T, typename Id = HiveId<T>> using ArenaHive = Hive<T, Id, ArenaAllocation<T>>;
 template <typename T, typename Id = HiveId<T>> using DynamicHive = Hive<T, Id, DynamicAllocation<T>>;

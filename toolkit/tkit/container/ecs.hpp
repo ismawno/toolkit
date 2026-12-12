@@ -11,6 +11,9 @@
 #ifndef TKIT_ECS_DEFAULT_ARRAY
 #    define TKIT_ECS_DEFAULT_ARRAY TKit::TierArray
 #endif
+#ifndef TKIT_ECS_DEFAULT_HIVE
+#    define TKIT_ECS_DEFAULT_HIVE TKit::TierHive
+#endif
 #ifndef TKIT_ECS_DEFAULT_HASH_MAP
 #    define TKIT_ECS_DEFAULT_HASH_MAP TKit::TierHashMap
 #endif
@@ -18,11 +21,12 @@
 namespace TKit
 {
 template <typename T> using EcsArray = TKIT_ECS_DEFAULT_ARRAY<T>;
+template <typename T, typename Id> using EcsHive = TKIT_ECS_DEFAULT_HIVE<T, Id>;
 template <typename K, typename V> using EcsHashMap = TKIT_ECS_DEFAULT_HASH_MAP<K, V>;
 
 class ITaskManager;
 using ComponentId = usize;
-using Entity = usize;
+using Entity = Handle<struct EntityTag, usize>;
 
 inline ComponentId NextComponentId()
 {
@@ -288,7 +292,7 @@ class ComponentColumn
     ComponentInfo m_Info;
 };
 
-constexpr Entity NullEntity = TKIT_USIZE_MAX;
+constexpr Entity NullEntity{};
 
 class Archetype;
 struct EntityRecord
@@ -1048,7 +1052,7 @@ class Registry
     {
         TKIT_ASSERT(m_Entities.IsEmpty(),
                     "[TOOLKIT][ECS] Can only establis entities indices and ids if the registry is empty");
-        m_Entities = TierHive<EntityRecord>{indices, ids};
+        m_Entities = EcsHive<EntityRecord, Entity>{indices, ids};
     }
 
   private:
@@ -1056,7 +1060,7 @@ class Registry
     Archetype *createArchetype(usz archId);
     void destroyArchetype(const Archetype *arch);
 
-    TierHive<EntityRecord> m_Entities{};
+    EcsHive<EntityRecord, Entity> m_Entities{};
     EcsArray<ComponentInfo> m_Components{};
     EcsArray<Archetype *> m_Archetypes{};
 

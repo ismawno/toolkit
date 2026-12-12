@@ -36,7 +36,7 @@ template <typename Tag, Integer Type = usize> struct Handle
     Type Value = Null;
 };
 template <Integer Type = usize> using BaseHandle = Handle<BaseTag, Type>;
-template <Integer Type = usize> constexpr BaseHandle<Type> NullHandle{BaseHandle<Type>::Null};
+template <Integer Type = usize> constexpr BaseHandle<Type> NullHandle{};
 
 template <typename Tag1, typename Tag2, Integer Type1, Integer Type2>
 constexpr bool CanCompareHandle =

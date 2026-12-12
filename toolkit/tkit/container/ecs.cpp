@@ -258,8 +258,8 @@ bool Registry::DestroyEntity(const Entity e)
 }
 void Registry::Clear()
 {
-    const StackHive<EntityRecord> entities = m_Entities;
-    for (const Entity e : entities.GetValidIds())
+    const StackArray<Entity> entities = m_Entities.GetValidIds();
+    for (const Entity e : entities)
         DestroyEntity(e);
 }
 
