@@ -6,10 +6,12 @@
 #include "tkit/container/static_array.hpp"
 #include "tkit/container/tier_array.hpp"
 #include "tkit/container/span.hpp"
+#include "tkit/utils/handle.hpp"
 
 namespace TKit
 {
-template <typename T, typename AllocState> class Hive
+template <typename T> using HiveId = Handle<T, usize>;
+template <typename T, typename Id, typename AllocState> class Hive
 {
   public:
     using ValueType = T;
@@ -350,10 +352,11 @@ template <typename T, typename AllocState> class Hive
 
     template <typename U, typename OtherAlloc> friend class Hive;
 };
-template <typename T> using ArenaHive = Hive<T, ArenaAllocation<T>>;
-template <typename T> using DynamicHive = Hive<T, DynamicAllocation<T>>;
-template <typename T> using StackHive = Hive<T, StackAllocation<T>>;
-template <typename T> using TierHive = Hive<T, TierAllocation<T>>;
+template <typename T, typename Id = HiveId<T>> using ArenaHive = Hive<T, Id, ArenaAllocation<T>>;
+template <typename T, typename Id = HiveId<T>> using DynamicHive = Hive<T, Id, DynamicAllocation<T>>;
+template <typename T, typename Id = HiveId<T>> using StackHive = Hive<T, Id, StackAllocation<T>>;
+template <typename T, typename Id = HiveId<T>> using TierHive = Hive<T, Id, TierAllocation<T>>;
 
-template <typename T, usize Capacity> using StaticHive = Hive<T, StaticAllocation<T, Capacity>>;
+template <typename T, usize Capacity, typename Id = HiveId<T>>
+using StaticHive = Hive<T, Id, StaticAllocation<T, Capacity>>;
 } // namespace TKit
