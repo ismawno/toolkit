@@ -175,6 +175,7 @@ def generate_serialization_code(hpp: CPPGenerator, classes: ClassCollection) -> 
 
         for clsinfo in classes.classes:
             fields = get_fields_with_options(clsinfo)
+            single = len(fields) == 1
 
             for namespace in clsinfo.namespaces:
                 if namespace != "TKit":
@@ -234,11 +235,11 @@ def generate_serialization_code(hpp: CPPGenerator, classes: ClassCollection) -> 
                                         f"Failed to parse option: <bold>serialize-as</bold>. Expected type name, but received: <bold>{opt}</bold>. Usage example: <bold>--serialize-as MyDesiredTypeName</bold>"
                                     )
 
+                        target = "node" if single else f'node["{field.name}"]'
                         if vtype is None:
-                            hpp(f'node["{field.name}"] << instance.{field.name};')
+                            hpp(f"{target} << instance.{field.name};")
                         else:
-                            hpp(f'node["{field.name}"] << scast<{vtype}>(instance.{field.name});')
-
+                            hpp(f"{target} << scast<{vtype}>(instance.{field.name});")
                 with hpp.doc():
                     hpp.brief(
                         f"Decode an instance of type `{clsinfo.id.identifier}` from a `ConstYamlNode` (deserialization step)."
@@ -266,6 +267,15 @@ def generate_serialization_code(hpp: CPPGenerator, classes: ClassCollection) -> 
                                         f"Failed to parse option: <bold>deserialize-as</bold>. Expected type name, but received: <bold>{opt}</bold>. Usage example: <bold>--deserialize-as MyDesiredTypeName</bold>"
                                     )
 
+                        if single:
+                            hpp(f"{vtype} val_{field.name};")
+                            hpp(f"const YamlReadResult res_{field.name} = node.TryRead(val_{field.name});")
+                            with hpp.scope(f"if (!res_{field.name})", delimiters=False):
+                                hpp(
+                                    f'return YamlReadResult::Error(res_{field.name}.GetError().NodeId, YamlString::Format("[TOOLKIT][SERIALIZE] Failed to decode `{clsinfo.id.identifier}` (single field `{field.name}`): {{}}", res_{field.name}.GetError().Message));'
+                                )
+                            hpp(f"instance.{field.name} = val_{field.name};")
+                            continue
                         if in_options("skip-if-missing", options):
                             with hpp.scope(f'if (node.HasChild("{field.name}"))'):
                                 hpp(f"{vtype} val;")
