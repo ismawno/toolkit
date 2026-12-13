@@ -5,14 +5,14 @@
 
 template <typename T, TKit::usize N0, TKit::usize... N> struct std::hash<TKit::Math::Tensor<T, N0, N...>>
 {
-    TKit::usz operator()(const TKit::Math::Tensor<T, N0, N...> &tensor) const
+    std::size_t operator()(const TKit::Math::Tensor<T, N0, N...> &tensor) const
     {
         return TKit::HashRange(tensor.GetData(), tensor.GetData() + (N0 * ... * N));
     }
 };
 template <typename T> struct std::hash<TKit::Math::Quaternion<T>>
 {
-    TKit::usz operator()(const TKit::Math::Quaternion<T> &quaternion) const
+    std::size_t operator()(const TKit::Math::Quaternion<T> &quaternion) const
     {
         return TKit::Hash(quaternion.w, quaternion.x, quaternion.y, quaternion.z);
     }
