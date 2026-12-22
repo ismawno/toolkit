@@ -409,6 +409,11 @@ template <typename AllocState> class Path
         rebuild(GetSize(), {str});
         return *this;
     }
+    constexpr Path Concat(const StringView str) const
+    {
+        Path p = *this;
+        return p.Concat(str);
+    }
 
     constexpr Path &operator/=(const char *path)
     {
@@ -479,6 +484,23 @@ template <typename AllocState> class Path
     template <typename OtherAlloc> friend constexpr Path operator/(const Path &lhs, const Path<OtherAlloc> &rhs)
     {
         return lhs.Join(rhs.GetView());
+    }
+
+    friend constexpr Path operator+(const Path &lhs, const char *rhs)
+    {
+        return lhs.Concat(StringView{rhs});
+    }
+    friend constexpr Path operator+(const Path &lhs, const StringView rhs)
+    {
+        return lhs.Concat(rhs);
+    }
+    friend constexpr Path operator+(const char *lhs, const Path &rhs)
+    {
+        return Path(lhs).Concat(rhs);
+    }
+    template <typename OtherAlloc> friend constexpr Path operator+(const Path &lhs, const Path<OtherAlloc> &rhs)
+    {
+        return lhs.Concat(rhs.GetView());
     }
 
     // === Modifiers ===
