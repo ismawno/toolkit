@@ -16,7 +16,8 @@ enum Dimension : u8
 {
     D2 = 2,
     D3 = 3,
-    D_Count = 2
+    Dimension_Count = 2,
+    Dimension_None = 0
 };
 
 template <typename T, T Value>
